@@ -36,7 +36,6 @@ struct LaterEvent {
 using EventQueue = std::priority_queue<Event, std::vector<Event>, LaterEvent>;
 
 struct SimulationResult {
-    // Indexed by the position in the original workload.
     std::vector<Time> completionTimes;
     Time totalSwitchTime = 0;
 };

@@ -12,13 +12,13 @@ void printUsage(std::ostream& output) {
     output << "Usage: ./scheduler [all|fcfs|sjf|rr] [input.txt]\n";
 }
 
-bool showResult(const std::string& name, const std::vector<Process>& workload,
-                const std::optional<SimulationResult>& result) {
-    if (!result) {
-        std::cerr << name << ": implementation pending\n";
+bool printResult(const std::string& title, const std::vector<Process>& workload,
+                 const std::optional<SimulationResult>& result) {
+    if (!result.has_value()) {
+        std::cerr << title << ": implementation pending\n";
         return false;
     }
-    std::cout << name << ":\n";
+    std::cout << title << ":\n";
     writeReport(std::cout, workload, *result);
     std::cout << '\n';
     return true;
@@ -27,40 +27,45 @@ bool showResult(const std::string& name, const std::vector<Process>& workload,
 } // namespace
 
 int main(int argc, char* argv[]) {
-    const std::string algorithm = argc > 1 ? argv[1] : "all";
-    if (argc == 2 && algorithm == "--help") {
+    const std::string selectedAlgorithm = argc > 1 ? argv[1] : "all";
+    if (argc == 2 && selectedAlgorithm == "--help") {
         printUsage(std::cout);
         return 0;
     }
-    if (argc > 3 || (algorithm != "all" && algorithm != "fcfs" &&
-                     algorithm != "sjf" && algorithm != "rr")) {
+    const bool runAll = selectedAlgorithm == "all";
+    const bool validAlgorithm = runAll || selectedAlgorithm == "fcfs" ||
+                                selectedAlgorithm == "sjf" || selectedAlgorithm == "rr";
+    if (argc > 3 || !validAlgorithm) {
         printUsage(std::cerr);
         return 1;
     }
 
     try {
-        const std::string path = argc == 3 ? argv[2] : "input.txt";
-        std::ifstream input(path);
+        const std::string inputPath = argc == 3 ? argv[2] : "input.txt";
+        std::ifstream input(inputPath);
         if (!input) {
-            throw std::runtime_error("could not open " + path);
+            throw std::runtime_error("could not open " + inputPath);
         }
         const auto workload = readWorkload(input);
         bool allRunsComplete = true;
-        if (algorithm == "all" || algorithm == "fcfs") {
-            if (!showResult("First Come First Served (FCFS)", workload, runFcfs(workload))) {
+        if (runAll || selectedAlgorithm == "fcfs") {
+            const auto result = runFcfs(workload);
+            if (!printResult("First Come First Served (FCFS)", workload, result)) {
                 allRunsComplete = false;
             }
         }
-        if (algorithm == "all" || algorithm == "sjf") {
-            if (!showResult("Shortest Job First (SJF) (non-preemptive)", workload,
-                            runSjf(workload))) {
+        if (runAll || selectedAlgorithm == "sjf") {
+            const auto result = runSjf(workload);
+            if (!printResult("Shortest Job First (SJF) (non-preemptive)", workload, result)) {
                 allRunsComplete = false;
             }
         }
-        if (algorithm == "all" || algorithm == "rr") {
-            for (Time quantum : {10, 50, 100}) {
-                const std::string name = "Round Robin (RR) — Quantum = " + std::to_string(quantum);
-                if (!showResult(name, workload, runRoundRobin(workload, quantum))) {
+        if (runAll || selectedAlgorithm == "rr") {
+            constexpr Time roundRobinQuanta[] = {10, 50, 100};
+            for (Time quantum : roundRobinQuanta) {
+                const auto result = runRoundRobin(workload, quantum);
+                const std::string title = "Round Robin (RR) — Quantum = " + std::to_string(quantum);
+                if (!printResult(title, workload, result)) {
                     allRunsComplete = false;
                 }
             }
