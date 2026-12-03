@@ -6,7 +6,6 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
-#include <tuple>
 #include <unordered_set>
 
 std::vector<Process> readWorkload(std::istream& input) {
@@ -40,9 +39,14 @@ std::vector<Process> readWorkload(std::istream& input) {
 }
 
 bool LaterEvent::operator()(const Event& left, const Event& right) const {
-    // Arrivals come first at a shared timestamp and preserve input order.
-    return std::tie(left.time, left.kind, left.processIndex) >
-           std::tie(right.time, right.kind, right.processIndex);
+    if (left.time != right.time) {
+        return left.time > right.time;
+    }
+    // Arrival comes first in EventKind, so handle it before other events at this time.
+    if (left.kind != right.kind) {
+        return left.kind > right.kind;
+    }
+    return left.processIndex > right.processIndex;
 }
 
 EventQueue makeArrivalEvents(const std::vector<Process>& workload) {
@@ -73,7 +77,8 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
         }
         totalTime = std::max(totalTime, completionTime);
         executionTime += process.serviceTime;
-        totalWaitingTime += completionTime - process.arrivalTime - process.serviceTime;
+        Time turnaroundTime = completionTime - process.arrivalTime;
+        totalWaitingTime += turnaroundTime - process.serviceTime;
     }
 
     long double busyTime = executionTime + result.totalSwitchTime;
@@ -81,10 +86,12 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
         throw std::runtime_error("execution and switching time exceed the simulation time");
     }
 
+    long double averageWaitingTime = totalWaitingTime / workload.size();
+    long double cpuEfficiency = 100 * executionTime / busyTime;
     output << std::fixed << std::setprecision(2)
            << "  Total Time: " << totalTime << " time units\n"
-           << "  Average Waiting Time: " << totalWaitingTime / workload.size() << " time units\n"
-           << "  CPU Efficiency: " << 100 * executionTime / busyTime << "%\n";
+           << "  Average Waiting Time: " << averageWaitingTime << " time units\n"
+           << "  CPU Efficiency: " << cpuEfficiency << "%\n";
     for (std::size_t i = 0; i < workload.size(); ++i) {
         const Process& process = workload[i];
         output << "  Process " << process.id << ":\n"

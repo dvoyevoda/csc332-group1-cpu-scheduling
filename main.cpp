@@ -45,21 +45,27 @@ int main(int argc, char* argv[]) {
             throw std::runtime_error("could not open " + path);
         }
         const auto workload = readWorkload(input);
-        bool complete = true;
+        bool allRunsComplete = true;
         if (algorithm == "all" || algorithm == "fcfs") {
-            complete &= showResult("First Come First Served (FCFS)", workload, runFcfs(workload));
+            if (!showResult("First Come First Served (FCFS)", workload, runFcfs(workload))) {
+                allRunsComplete = false;
+            }
         }
         if (algorithm == "all" || algorithm == "sjf") {
-            complete &= showResult("Shortest Job First (SJF) (non-preemptive)",
-                                   workload, runSjf(workload));
+            if (!showResult("Shortest Job First (SJF) (non-preemptive)", workload,
+                            runSjf(workload))) {
+                allRunsComplete = false;
+            }
         }
         if (algorithm == "all" || algorithm == "rr") {
             for (Time quantum : {10, 50, 100}) {
                 const std::string name = "Round Robin (RR) — Quantum = " + std::to_string(quantum);
-                complete &= showResult(name, workload, runRoundRobin(workload, quantum));
+                if (!showResult(name, workload, runRoundRobin(workload, quantum))) {
+                    allRunsComplete = false;
+                }
             }
         }
-        return complete ? 0 : 1;
+        return allRunsComplete ? 0 : 1;
     } catch (const std::exception& error) {
         std::cerr << "Error: " << error.what() << '\n';
         return 1;
