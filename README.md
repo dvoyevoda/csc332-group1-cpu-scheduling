@@ -1,35 +1,27 @@
 # CSC 332 CPU Scheduling
 
-## Build and run
+## Where to start
 
-Use a C++17 compiler and Make from the repository root.
+We’re using one C++ program for all three algorithms. Open the file next to your name, then run `make` from the repo folder with a C++17 compiler installed.
 
-```sh
-make
-./scheduler fcfs
-./scheduler sjf
-./scheduler rr
-./scheduler all
-```
-
-The default workload is the 50-process `input.txt` from the assignment. Pass your own file as the second argument, for example `./scheduler rr sample.txt`. Round Robin runs separately with quanta of 10, 50, and 100. Select your algorithm to run it independently. A starter function reports `implementation pending` until it returns a result.
-
-## Algorithm files
-
-| Owner | Algorithm | File | Entry point |
+| Who | Algorithm | File to edit | Command |
 |---|---|---|---|
-| Nicholas | First Come First Served | `fcfs.cpp` | `runFcfs(workload)` |
-| Aiman | Non-preemptive Shortest Job First | `sjf.cpp` | `runSjf(workload)` |
-| Daniel | Round Robin | `round_robin.cpp` | `runRoundRobin(workload, quantum)` |
+| Nicholas | First Come First Served | `fcfs.cpp` | `./scheduler fcfs` |
+| Aiman | Non-preemptive Shortest Job First | `sjf.cpp` | `./scheduler sjf` |
+| Daniel | Round Robin | `round_robin.cpp` | `./scheduler rr` |
 
-1. Start with `auto events = makeArrivalEvents(workload);` to enqueue the arrivals. Use `top()` and `pop()` to process events in time order. Add completion events, any switch-completion events, and Round Robin timer interrupts when you schedule them.
-2. Keep your ready queue and scheduling decisions inside your algorithm file. The event queue stores future events, and your ready queue stores processes that have already arrived and can run.
-3. Return a `SimulationResult` with one completion time per process in input order and the total time charged for context switches. Use the process index from the event to index `workload` and `completionTimes`. The shared reporter calculates and prints the required statistics.
+You can run your part while everyone else is still working. The commands use the assignment’s 50-process `input.txt`. To try a smaller file, run something like `./scheduler fcfs sample.txt`. Round Robin runs with time slices of 10, 50, and 100. Once all three are ready, run `./scheduler all` to compare them.
 
-## Shared timing assumptions
+## What your function needs to do
 
-- Start the simulation clock at zero. Advance to the next event during idle periods. Total time includes idle periods, and the assignment's CPU efficiency formula uses only execution and switching time.
-- Use the shared 2-unit switch cost when handing the CPU directly from one process to a different process. The initial dispatch, dispatch after an idle gap, and continuing the same process carry no switch cost.
-- Process arrivals first at a shared timestamp and preserve input order for simultaneous arrivals. For Shortest Job First, break equal service-time ties by arrival order. For Round Robin, enqueue arrivals at an expired slice's timestamp before requeueing the expired process.
+1. Use `makeArrivalEvents(workload)` to load the arrivals. Read the next event with `top()`, remove it with `pop()`, and add events as you schedule them.
+2. Keep your ready queue in your file. The event queue holds future events, while the ready queue holds processes that have arrived and can run.
+3. Return a `SimulationResult` with each process’s completion time in input order and the total time spent switching. The shared code handles the stats and printing. Until you return a result, your command will say `implementation pending`.
 
-Commit each function and each bug fix separately under your own GitHub account, as required by the project instructions.
+## Timing rules we’re using
+
+- Start the clock at zero and jump to the next event when the CPU is idle. Idle time counts toward total time. CPU efficiency uses execution time and switching time.
+- Charge 2 units for a direct switch between different processes. The first dispatch, a dispatch after idle time, and continuing the same process are free.
+- When events happen at the same time, handle arrivals first in input order. For Shortest Job First, break equal service times by arrival order. For Round Robin, add new arrivals to the ready queue before putting the expired process back.
+
+Push your own commits to GitHub. The assignment asks for one commit per function and one per bug fix.
