@@ -40,6 +40,7 @@ std::vector<Process> readWorkload(std::istream& input) {
 }
 
 bool LaterEvent::operator()(const Event& left, const Event& right) const {
+    // Returning true gives left lower priority, so earlier events come out first.
     if (left.time != right.time) {
         return left.time > right.time;
     }
@@ -88,6 +89,7 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
     }
 
     const long double averageWaitingTime = totalWaitingTime / workload.size();
+    // Idle time counts toward total time. Efficiency only uses execution and switching time.
     const long double cpuEfficiency = 100 * totalExecutionTime / executionAndSwitchTime;
     output << std::fixed << std::setprecision(2)
            << "  Total Time: " << totalTime << " time units\n"
