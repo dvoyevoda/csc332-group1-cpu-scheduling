@@ -6,8 +6,9 @@ optional<SimulationResult> runSjf(const vector<Process>& workload)
     EventQueue events = makeArrivalEvents(workload);
     vector<unsigned long> readyQueue;
     SimulationResult result;
-    
-    int jobsCompleted = 0;
+    result.completionTimes.resize(workload.size(), 0);
+    unsigned long jobsCompleted = 0;
+    bool hasajobhappened = false;
     while (jobsCompleted < workload.size())
     {
         while (!events.empty() && events.top().time <= systemTime)
@@ -18,16 +19,33 @@ optional<SimulationResult> runSjf(const vector<Process>& workload)
             {
                 readyQueue.push_back(currentEvent.processIndex);
             }
+        }
             if (readyQueue.empty())
             {
                 systemTime = events.top().time;
+                hasajobhappened=false;
             }
             else
             {
-                unsigned long shortestJobIndex = readyQueue[0];
-                int shortestJobPosition = 0;
+                if (hasajobhappened != false)
+                {
+                    systemTime += contextSwitchCost;
+                    result.totalSwitchTime += contextSwitchCost;
+                }
+                while (!events.empty() && events.top().time <= systemTime)
+                    {
+                        Event currentEvent = events.top();
+                        events.pop();
 
-                for (int i = 1; i < readyQueue.size(); i++)
+                        if (currentEvent.kind == EventKind::Arrival)
+                        {
+                            readyQueue.push_back(currentEvent.processIndex);
+                        }
+                    }
+                unsigned long shortestJobIndex = readyQueue[0];
+                unsigned long shortestJobPosition = 0;
+
+                for (unsigned long i = 1; i < readyQueue.size(); i++)
                 {
                     if (workload[readyQueue[i]].serviceTime < workload[shortestJobIndex].serviceTime)
                     {
@@ -35,11 +53,14 @@ optional<SimulationResult> runSjf(const vector<Process>& workload)
                         shortestJobPosition = i;
                     }
                 }
-
                 readyQueue.erase(readyQueue.begin() + shortestJobPosition);
+                Time executionTime = workload[shortestJobIndex].serviceTime;
+                systemTime = systemTime+executionTime;
+                result.completionTimes[shortestJobIndex] = systemTime;
+                jobsCompleted++;
+                hasajobhappened=true;
             }
         }
-    }
     
     return result;
 }
@@ -99,6 +120,179 @@ int shortestjob_index = -1;
  fix with changing ints to unsigned long.... tomorrow
  
  ---------------------END OF DAY 1--------------------------------------------------------------------
+ 
+ Extra Notes 2 the second
+ 
+ fixed the unsigned long comparison issues
+ implemented the execution time, takes the burst from the workload[shortestJobIndex].serviceTime and adds it to current system time
+ then the completion time becomes the system time
+ jobs completed +1 and a job has occured
+ accounting for the context switch a new variable introduced to see if its the first job in the system in the program or not
+ code kept crashing without the resize function because by default its trying to access a vector that doesnt exist
+ first execution:
+ Total Time: 2419 time units
+   Average Waiting Time: 703.64 time units
+   CPU Efficiency: 95.95%
+   Process 1:
+     Service time = 80
+     Turnaround time = 1578
+   Process 2:
+     Service time = 17
+     Turnaround time = 17
+   Process 3:
+     Service time = 40
+     Turnaround time = 587
+   Process 4:
+     Service time = 29
+     Turnaround time = 356
+   Process 5:
+     Service time = 95
+     Turnaround time = 1853
+   Process 6:
+     Service time = 48
+     Turnaround time = 948
+   Process 7:
+     Service time = 22
+     Turnaround time = 220
+   Process 8:
+     Service time = 24
+     Turnaround time = 295
+   Process 9:
+     Service time = 20
+     Turnaround time = 33
+   Process 10:
+     Service time = 60
+     Turnaround time = 1116
+   Process 11:
+     Service time = 42
+     Turnaround time = 710
+   Process 12:
+     Service time = 23
+     Turnaround time = 241
+   Process 13:
+     Service time = 103
+     Turnaround time = 2149
+   Process 14:
+     Service time = 23
+     Turnaround time = 264
+   Process 15:
+     Service time = 95
+     Turnaround time = 1938
+   Process 16:
+     Service time = 105
+     Turnaround time = 2248
+   Process 17:
+     Service time = 41
+     Turnaround time = 612
+   Process 18:
+     Service time = 35
+     Turnaround time = 409
+   Process 19:
+     Service time = 37
+     Turnaround time = 448
+   Process 20:
+     Service time = 5
+     Turnaround time = 23
+   Process 21:
+     Service time = 50
+     Turnaround time = 981
+   Process 22:
+     Service time = 12
+     Turnaround time = 51
+   Process 23:
+     Service time = 47
+     Turnaround time = 869
+   Process 24:
+     Service time = 6
+     Turnaround time = 26
+   Process 25:
+     Service time = 91
+     Turnaround time = 1725
+   Process 26:
+     Service time = 68
+     Turnaround time = 1220
+   Process 27:
+     Service time = 4
+     Turnaround time = 12
+   Process 28:
+     Service time = 17
+     Turnaround time = 96
+   Process 29:
+     Service time = 152
+     Turnaround time = 2375
+   Process 30:
+     Service time = 63
+     Turnaround time = 1144
+   Process 31:
+     Service time = 77
+     Turnaround time = 1368
+   Process 32:
+     Service time = 14
+     Turnaround time = 70
+   Process 33:
+     Service time = 79
+     Turnaround time = 1445
+   Process 34:
+     Service time = 43
+     Turnaround time = 754
+   Process 35:
+     Service time = 13
+     Turnaround time = 36
+   Process 36:
+     Service time = 97
+     Turnaround time = 1996
+   Process 37:
+     Service time = 44
+     Turnaround time = 792
+   Process 38:
+     Service time = 76
+     Turnaround time = 1272
+   Process 39:
+     Service time = 37
+     Turnaround time = 439
+   Process 40:
+     Service time = 87
+     Turnaround time = 1599
+   Process 41:
+     Service time = 18
+     Turnaround time = 86
+   Process 42:
+     Service time = 21
+     Turnaround time = 127
+   Process 43:
+     Service time = 42
+     Turnaround time = 687
+   Process 44:
+     Service time = 11
+     Turnaround time = 24
+   Process 45:
+     Service time = 31
+     Turnaround time = 292
+   Process 46:
+     Service time = 55
+     Turnaround time = 954
+   Process 47:
+     Service time = 41
+     Turnaround time = 558
+   Process 48:
+     Service time = 18
+     Turnaround time = 60
+   Process 49:
+     Service time = 26
+     Turnaround time = 112
+   Process 50:
+     Service time = 37
+     Turnaround time = 288
+ 
+ 
+ BUGS:
+ Processes that are short that arrive during the context switch do not get picked first, context switch has to occur before
+ picking the next process.
+ 
+ fixed: place the check before picking the value to execute after the context switch occured.
+ 
+ added completion time to output.
+ 
  
 
  */
