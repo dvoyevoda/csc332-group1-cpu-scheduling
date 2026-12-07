@@ -104,6 +104,7 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
         const Time turnaroundTime = result.completionTimes[processIndex] - process.arrivalTime;
         output << "  Process " << process.id << ":\n"
                << "    Service time = " << process.serviceTime << '\n'
-               << "    Turnaround time = " << turnaroundTime << '\n';
+               << "    Turnaround time = " << turnaroundTime << '\n'
+               << "    Completion time = " << result.completionTimes[processIndex]<< '\n';
     }
 }
