@@ -56,6 +56,31 @@ void scheduleSlice(EventQueue& events, std::size_t processIndex,
     state.cpuBusy = true;
 }
 
+[[maybe_unused]] void handleEvent(RoundRobinState& state, const Event& event, Time quantum) {
+    const std::size_t processIndex = event.processIndex;
+    switch (event.kind) {
+        case EventKind::Arrival:
+            state.readyQueue.push(processIndex);
+            return;
+        case EventKind::Completion:
+            state.result.completionTimes[processIndex] = event.time;
+            state.remainingTimes[processIndex] = 0;
+            break;
+        case EventKind::TimerInterrupt:
+            state.readyQueue.push(processIndex);
+            state.remainingTimes[processIndex] -= quantum;
+            break;
+        case EventKind::SwitchComplete:
+            scheduleSlice(state.events, processIndex, event.time,
+                          state.remainingTimes[processIndex], quantum);
+            return;
+    }
+
+    // Completion and timer interrupts both end the current slice.
+    state.previousProcessIndex = processIndex;
+    state.cpuBusy = false;
+}
+
 } // namespace
 
 std::optional<SimulationResult> runRoundRobin(const std::vector<Process>&, Time) {
