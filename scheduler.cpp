@@ -9,6 +9,7 @@
 #include <unordered_set>
 
 std::vector<Process> readWorkload(std::istream& input) {
+    // Check if valid processes
     int processCount;
     if (!(input >> processCount) || processCount <= 0) {
         throw std::runtime_error("expected a positive process count");
@@ -16,6 +17,8 @@ std::vector<Process> readWorkload(std::istream& input) {
 
     std::vector<Process> workload;
     std::unordered_set<int> processIds;
+
+    // read and validate each process
     for (int row = 0; row < processCount; ++row) {
         Process process{};
         input >> process.id >> process.arrivalTime >> process.serviceTime;
@@ -32,6 +35,7 @@ std::vector<Process> readWorkload(std::istream& input) {
         workload.push_back(process);
     }
 
+    // reject extra data and return
     char extraInput;
     if (input >> extraInput) {
         throw std::runtime_error("unexpected data after the last process");

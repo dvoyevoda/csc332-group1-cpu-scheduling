@@ -18,10 +18,10 @@ struct Process {
 
 // For events at the same time, the queue uses this order before comparing process indexes.
 enum class EventKind {
-    Arrival,
-    Completion,
-    TimerInterrupt,
-    SwitchComplete
+    Arrival,        // 0
+    Completion,     // 1
+    TimerInterrupt, // 2
+    SwitchComplete  // 3
 };
 
 struct Event {
