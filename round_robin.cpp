@@ -4,6 +4,7 @@
 #include <limits>
 #include <queue>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 
@@ -33,7 +34,7 @@ void scheduleSlice(EventQueue& events, std::size_t processIndex,
     }
 }
 
-[[maybe_unused]] void dispatchNext(RoundRobinState& state, Time quantum) {
+void dispatchNext(RoundRobinState& state, Time quantum) {
     if (state.cpuBusy || state.readyQueue.empty()) {
         return;
     }
@@ -56,7 +57,7 @@ void scheduleSlice(EventQueue& events, std::size_t processIndex,
     state.cpuBusy = true;
 }
 
-[[maybe_unused]] void handleEvent(RoundRobinState& state, const Event& event, Time quantum) {
+void handleEvent(RoundRobinState& state, const Event& event, Time quantum) {
     const std::size_t processIndex = event.processIndex;
     switch (event.kind) {
         case EventKind::Arrival:
@@ -83,6 +84,33 @@ void scheduleSlice(EventQueue& events, std::size_t processIndex,
 
 } // namespace
 
-std::optional<SimulationResult> runRoundRobin(const std::vector<Process>&, Time) {
-    return std::nullopt;
+std::optional<SimulationResult> runRoundRobin(const std::vector<Process>& workload, Time quantum) {
+    if (quantum <= 0) {
+        throw std::invalid_argument("Round Robin quantum must be positive");
+    }
+
+    RoundRobinState state;
+    state.events = makeArrivalEvents(workload);
+    state.result.completionTimes.resize(workload.size());
+    state.remainingTimes.reserve(workload.size());
+    for (const Process& process : workload) {
+        state.remainingTimes.push_back(process.serviceTime);
+    }
+
+    while (!state.events.empty()) {
+        state.clock = state.events.top().time;
+        // Handle every arrival at this timestamp before choosing the next process.
+        while (!state.events.empty() && state.events.top().time == state.clock) {
+            const Event event = state.events.top();
+            state.events.pop();
+            handleEvent(state, event, quantum);
+        }
+
+        dispatchNext(state, quantum);
+        if (!state.cpuBusy) {
+            state.previousProcessIndex.reset();
+        }
+    }
+
+    return std::move(state.result);
 }
