@@ -73,6 +73,7 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
     Time totalTime = 0;
     long double totalExecutionTime = 0;
     long double totalWaitingTime = 0;
+    long double totalTurnaroundTime = 0;
     for (std::size_t processIndex = 0; processIndex < workload.size(); ++processIndex) {
         const Process& process = workload[processIndex];
         const Time completionTime = result.completionTimes[processIndex];
@@ -84,6 +85,7 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
         totalTime = std::max(totalTime, completionTime);
         totalExecutionTime += process.serviceTime;
         const Time turnaroundTime = completionTime - process.arrivalTime;
+        totalTurnaroundTime += turnaroundTime;
         totalWaitingTime += turnaroundTime - process.serviceTime;
     }
 
@@ -95,10 +97,12 @@ void writeReport(std::ostream& output, const std::vector<Process>& workload,
     const long double averageWaitingTime = totalWaitingTime / workload.size();
     // Idle time counts toward total time. Efficiency only uses execution and switching time.
     const long double cpuEfficiency = 100 * totalExecutionTime / executionAndSwitchTime;
+    const long double averageTurnaroundTime = totalTurnaroundTime / workload.size();
     output << std::fixed << std::setprecision(2)
            << "  Total Time: " << totalTime << " time units\n"
            << "  Average Waiting Time: " << averageWaitingTime << " time units\n"
-           << "  CPU Efficiency: " << cpuEfficiency << "%\n";
+           << "  CPU Efficiency: " << cpuEfficiency << "%\n"
+           << "  Average Turnaround Time: " << averageTurnaroundTime << " time units\n";
     for (std::size_t processIndex = 0; processIndex < workload.size(); ++processIndex) {
         const Process& process = workload[processIndex];
         const Time turnaroundTime = result.completionTimes[processIndex] - process.arrivalTime;
