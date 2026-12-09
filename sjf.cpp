@@ -1,79 +1,70 @@
 #include "scheduler.hpp"
-
-#include <algorithm>
-#include <limits>
-#include <stdexcept>
-
-namespace {
-
-Time checkedEndTime(Time start, Time duration) {
-    if (start > std::numeric_limits<Time>::max() - duration) {
-        throw std::overflow_error("SJF time exceeds supported range");
-    }
-    return start + duration;
-}
-
-} // namespace
-
-std::optional<SimulationResult> runSjf(const std::vector<Process>& workload) {
+using namespace std;
+optional<SimulationResult> runSjf(const vector<Process>& workload)
+{
+    Time systemTime = 0;
     EventQueue events = makeArrivalEvents(workload);
-    std::vector<std::size_t> readyQueue;
+    vector<unsigned long> readyQueue;
     SimulationResult result;
-    result.completionTimes.resize(workload.size());
-    bool cpuBusy = false;
-
-    while (!events.empty()) {
-        const Time clock = events.top().time;
-        std::optional<std::size_t> finishedProcess;
-
-        while (!events.empty() && events.top().time == clock) {
-            const Event event = events.top();
+    result.completionTimes.resize(workload.size(), 0);
+    unsigned long jobsCompleted = 0;
+    bool hasajobhappened = false;
+    while (jobsCompleted < workload.size())
+    {
+        while (!events.empty() && events.top().time <= systemTime)
+        {
+            Event currentEvent = events.top();
             events.pop();
-
-            switch (event.kind) {
-                case EventKind::Arrival:
-                    readyQueue.push_back(event.processIndex);
-                    break;
-                case EventKind::Completion:
-                    result.completionTimes[event.processIndex] = event.time;
-                    finishedProcess = event.processIndex;
-                    cpuBusy = false;
-                    break;
-                case EventKind::SwitchComplete:
-                    cpuBusy = false;
-                    break;
-                case EventKind::TimerInterrupt:
-                    break; // Non-preemptive SJF never schedules a timer interrupt.
+            if (currentEvent.kind == EventKind::Arrival)
+            {
+                readyQueue.push_back(currentEvent.processIndex);
             }
         }
+            if (readyQueue.empty())
+            {
+                systemTime = events.top().time;
+                hasajobhappened=false;
+            }
+            else
+            {
+                if (hasajobhappened != false)
+                {
+                    systemTime += contextSwitchCost;
+                    result.totalSwitchTime += contextSwitchCost;
+                }
+                while (!events.empty() && events.top().time <= systemTime)
+                    {
+                        Event currentEvent = events.top();
+                        events.pop();
 
-        if (cpuBusy || readyQueue.empty()) {
-            continue;
+                        if (currentEvent.kind == EventKind::Arrival)
+                        {
+                            readyQueue.push_back(currentEvent.processIndex);
+                        }
+                    }
+                unsigned long shortestJobIndex = readyQueue[0];
+                unsigned long shortestJobPosition = 0;
+
+                for (unsigned long i = 1; i < readyQueue.size(); i++)
+                {
+                    if (workload[readyQueue[i]].serviceTime < workload[shortestJobIndex].serviceTime)
+                    {
+                        shortestJobIndex = readyQueue[i];
+                        shortestJobPosition = i;
+                    }
+                }
+                readyQueue.erase(readyQueue.begin() + shortestJobPosition);
+                Time executionTime = workload[shortestJobIndex].serviceTime;
+                systemTime = systemTime+executionTime;
+                result.completionTimes[shortestJobIndex] = systemTime;
+                jobsCompleted++;
+                hasajobhappened=true;
+            }
         }
-
-        if (finishedProcess) {
-            // Arrivals during the switch can compete before SJF picks the next job.
-            const Time switchEnd = checkedEndTime(clock, contextSwitchCost);
-            events.push({switchEnd, EventKind::SwitchComplete, *finishedProcess});
-            result.totalSwitchTime += contextSwitchCost;
-        } else {
-            const auto shortest = std::min_element(
-                readyQueue.begin(), readyQueue.end(),
-                [&workload](std::size_t left, std::size_t right) {
-                    return workload[left].serviceTime < workload[right].serviceTime;
-                });
-            const std::size_t processIndex = *shortest;
-            const Time completion = checkedEndTime(clock, workload[processIndex].serviceTime);
-            events.push({completion, EventKind::Completion, processIndex});
-            readyQueue.erase(shortest);
-        }
-
-        cpuBusy = true;
-    }
-
+    
     return result;
 }
-
+ 
 /* From my Lab for reference, this will help in the slightly
 int shortestjob_index = -1;
     while (jobs_completed < jobs.size())
